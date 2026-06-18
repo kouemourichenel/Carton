@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carton">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231a1a18'/><text y='.9em' font-size='80'>♻️</text></svg>">
+<title>♻️ Recyclage Carton</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #111110;
+  --card: #1e1e1b;
+  --border: #2e2e28;
+  --accent: #c8f250;
+  --warn: #f2a950;
+  --danger: #f25050;
+  --text: #e8e8d8;
+  --muted: #777768;
+  --green: #50f2a0;
+  --r: 12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 15px;
+  min-height: 100vh;
+  padding-bottom: 90px;
+  overscroll-behavior: none;
+}
+
+/* HEADER */
+.app-header {
+  background: var(--bg);
+  padding: 54px 18px 14px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.app-header .left { display: flex; align-items: center; gap: 10px; }
+.app-header .logo { font-size: 26px; }
+.app-header h1 { font-size: 17px; font-weight: 600; }
+.app-header .sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.hbtn {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); padding: 8px 14px; border-radius: 8px;
+  font-size: 13px; cursor: pointer; font-weight: 500;
+}
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(17,17,16,0.95);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 100;
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; gap: 3px;
+  padding: 10px 0; cursor: pointer;
+  color: var(--muted); font-size: 10px; font-weight: 500;
+  letter-spacing: 0.04em;
+  transition: color 0.15s;
+}
+.nav-item .icon { font-size: 22px; }
+.nav-item.active { color: var(--accent); }
+
+/* PAGES */
+.page { display: none; padding: 0 16px; }
+.page.active { display: block; }
+
+/* MONTH NAV */
+.month-nav {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 14px 0 10px;
+}
+.mnav-btn {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); width: 42px; height: 42px;
+  border-radius: 10px; font-size: 17px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.month-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 15px; color: var(--accent); font-weight: 600;
+}
+
+/* KPI GRID */
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.kpi {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 14px;
+}
+.kpi.full { grid-column: span 2; border-color: var(--accent); }
+.kpi .klabel { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.kpi .kval { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; line-height: 1; }
+.kpi .ksub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.pos { color: var(--green); }
+.neg { color: var(--danger); }
+.wacc { color: var(--warn); }
+.acc { color: var(--accent); }
+
+/* SECTION */
+.section {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 14px; margin-bottom: 14px;
+}
+.section-title {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px;
+}
+
+/* BARS */
+.bar-row { margin-bottom: 10px; }
+.bar-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+.bar-meta .bname { color: var(--text); }
+.bar-meta .bval { font-family: 'IBM Plex Mono', monospace; color: var(--muted); }
+.bar-bg { background: var(--border); border-radius: 4px; height: 7px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+
+/* FORM */
+.form-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 16px; margin-bottom: 14px;
+}
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.field input, .field select {
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 16px; padding: 13px 14px; outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.btn-primary {
+  width: 100%; background: var(--accent); color: #111;
+  border: none; border-radius: 10px; padding: 15px;
+  font-size: 16px; font-weight: 600; cursor: pointer;
+  letter-spacing: 0.02em;
+}
+.btn-primary:active { opacity: 0.8; transform: scale(0.98); }
+
+/* OP ITEMS */
+.op-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.op-item:last-child { border-bottom: none; }
+.op-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.op-icon.achat { background: #1e1e3a; }
+.op-icon.vente { background: #1a3028; }
+.op-icon.charge { background: #3a2a10; }
+.op-icon.perte { background: #3a1010; }
+.op-info { flex: 1; min-width: 0; }
+.op-type { font-size: 13px; font-weight: 500; }
+.op-detail { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op-right { text-align: right; flex-shrink: 0; }
+.op-amount { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; }
+.op-date { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.del-btn {
+  background: #3a1010; border: none; color: var(--danger);
+  width: 30px; height: 30px; border-radius: 8px;
+  font-size: 13px; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ANNUAL */
+.annual-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.annual-row:last-child { border-bottom: none; }
+.annual-month { font-size: 14px; font-weight: 500; }
+.annual-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.annual-val { font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600; }
+
+/* SETTINGS */
+.setting-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label { font-size: 14px; }
+.setting-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.setting-row input {
+  width: 100px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--accent); font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px; padding: 8px 10px; text-align: right; outline: none;
+  -webkit-appearance: none;
+}
+
+.btn-outline {
+  width: 100%; background: transparent; border: 1px solid var(--border);
+  color: var(--text); border-radius: 10px; padding: 14px;
+  font-size: 15px; font-weight: 500; cursor: pointer; margin-bottom: 10px;
+}
+.btn-danger {
+  width: 100%; background: transparent; border: 1px solid var(--danger);
+  color: var(--danger); border-radius: 10px; padding: 14px;
+  font-size: 15px; font-weight: 500; cursor: pointer;
+}
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  display: none; align-items: center; justify-content: center;
+  z-index: 200; padding: 20px;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px; width: 100%; max-width: 340px;
+}
+.modal h3 { font-size: 16px; margin-bottom: 8px; }
+.modal p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+.modal-btns { display: flex; gap: 10px; }
+.modal-btns button { flex: 1; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
+.modal-cancel { background: var(--border); color: var(--text); }
+.modal-confirm { background: var(--danger); color: #fff; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+  background: var(--accent); color: #111; padding: 10px 20px;
+  border-radius: 20px; font-weight: 600; font-size: 14px;
+  opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 300;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+.empty { text-align: center; color: var(--muted); padding: 24px 0; font-size: 13px; }
+
+/* iOS instruction banner */
+.ios-banner {
+  background: #1e2a1a; border: 1px solid #3a5a28; border-radius: var(--r);
+  padding: 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.6;
+}
+.ios-banner strong { color: var(--green); }
+.ios-banner .close-banner {
+  margin-top: 8px; font-size: 12px; color: var(--muted); cursor: pointer; text-decoration: underline;
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="left">
+    <div class="logo">♻️</div>
+    <div>
+      <div class="app-header" style="all:unset;display:block">
+        <h1 style="font-size:17px;font-weight:600">Recyclage Carton</h1>
+        <div class="sub" id="headerSub"></div>
+      </div>
+    </div>
+  </div>
+  <button class="hbtn" onclick="exportPDF()">📄 PDF</button>
+</div>
+
+<!-- PAGES -->
+
+<!-- TABLEAU DE BORD -->
+<div class="page active" id="page-home">
+  <div id="iosBanner" class="ios-banner" style="margin-top:14px">
+    📱 <strong>Astuce iPhone :</strong> Pour utiliser cette app comme une vraie application, ouvrez-la dans <strong>Safari</strong>, appuyez sur <strong>↑ Partager</strong> puis <strong>"Sur l'écran d'accueil"</strong>.
+    <div class="close-banner" onclick="document.getElementById('iosBanner').style.display='none';localStorage.setItem('banner_hidden','1')">Masquer ce message</div>
+  </div>
+
+  <div class="month-nav">
+    <button class="mnav-btn" onclick="changeMonth(-1)">◀</button>
+    <div class="month-label" id="monthLabel"></div>
+    <button class="mnav-btn" onclick="changeMonth(1)">▶</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="klabel">Revenus</div>
+      <div class="kval acc" id="kpiRevenu">0 F</div>
+      <div class="ksub" id="kpiKg">0 kg</div>
+    </div>
+    <div class="kpi">
+      <div class="klabel">Dépenses</div>
+      <div class="kval wacc" id="kpiDepenses">0 F</div>
+      <div class="ksub">achats + charges + pertes</div>
+    </div>
+    <div class="kpi full">
+      <div class="klabel">Bénéfice net du mois</div>
+      <div class="kval acc" id="kpiBenef">0 F</div>
+      <div class="ksub" id="kpiMargin"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📊 Répartition des dépenses</div>
+    <div id="barsContainer"><div class="empty">Aucune dépense ce mois</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🕐 Dernières opérations</div>
+    <div id="recentOps"><div class="empty">Aucune opération ce mois</div></div>
+  </div>
+</div>
+
+<!-- SAISIE -->
+<div class="page" id="page-add">
+  <div style="padding-top:14px"></div>
+  <div class="form-card">
+    <div class="section-title">➕ Nouvelle opération</div>
+    <div class="field">
+      <label>Type</label>
+      <select id="opType" onchange="updateFields()">
+        <option value="achat">🧾 Achat carton</option>
+        <option value="vente">💰 Vente carton</option>
+        <option value="charge">🔧 Charge (transport, MO…)</option>
+        <option value="perte">💧 Perte (carton mouillé)</option>
+      </select>
+    </div>
+    <div id="dynFields"></div>
+    <div class="field">
+      <label>Note (optionnel)</label>
+      <input type="text" id="opNote" placeholder="ex: client Dakar, livraison…">
+    </div>
+    <button class="btn-primary" onclick="addOperation()">✓ Enregistrer</button>
+  </div>
+</div>
+
+<!-- HISTORIQUE -->
+<div class="page" id="page-hist">
+  <div class="month-nav">
+    <button class="mnav-btn" onclick="changeMonth(-1)">◀</button>
+    <div class="month-label" id="histMonthLabel"></div>
+    <button class="mnav-btn" onclick="changeMonth(1)">▶</button>
+  </div>
+  <div class="section">
+    <div class="section-title">📋 Toutes les opérations</div>
+    <div id="histContainer"><div class="empty">Aucune opération</div></div>
+  </div>
+</div>
+
+<!-- ANNUEL -->
+<div class="page" id="page-annual">
+  <div style="padding-top:14px"></div>
+  <div class="kpi-grid" style="margin-bottom:14px">
+    <div class="kpi">
+      <div class="klabel">Revenus annuels</div>
+      <div class="kval acc" id="annRevenu">0 F</div>
+    </div>
+    <div class="kpi">
+      <div class="klabel">Dépenses annuelles</div>
+      <div class="kval wacc" id="annDepenses">0 F</div>
+    </div>
+    <div class="kpi full">
+      <div class="klabel">Bénéfice annuel</div>
+      <div class="kval acc" id="annBenef">0 F</div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title" id="annualTitle">Résumé annuel</div>
+    <div id="annualContainer"><div class="empty">Aucune donnée</div></div>
+  </div>
+</div>
+
+<!-- RÉGLAGES -->
+<div class="page" id="page-settings">
+  <div style="padding-top:14px"></div>
+  <div class="section">
+    <div class="section-title">⚙️ Prix par défaut</div>
+    <div class="setting-row">
+      <div><div class="setting-label">Prix d'achat</div><div class="setting-sub">par kg de carton</div></div>
+      <input type="number" id="setPrixAchat" value="50" onchange="saveSettings()"> 
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">Prix de vente</div><div class="setting-sub">par kg de carton</div></div>
+      <input type="number" id="setPrixVente" value="110" onchange="saveSettings()">
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">💾 Sauvegarde des données</div>
+    <button class="btn-outline" onclick="exportData()">📥 Télécharger sauvegarde (.json)</button>
+    <button class="btn-outline" onclick="document.getElementById('importFile').click()">📤 Restaurer une sauvegarde</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+
+  <div class="section">
+    <div class="section-title">📋 Guide iPhone</div>
+    <div style="font-size:13px;line-height:1.8;color:var(--muted)">
+      <div>1. Téléchargez le fichier HTML</div>
+      <div>2. Ouvrez-le dans <strong style="color:var(--text)">Safari</strong></div>
+      <div>3. Appuyez sur <strong style="color:var(--text)">↑ Partager</strong></div>
+      <div>4. Choisissez <strong style="color:var(--accent)">"Sur l'écran d'accueil"</strong></div>
+      <div>5. Nommez l'app et appuyez sur <strong style="color:var(--text)">Ajouter</strong></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🗑️ Zone de danger</div>
+    <button class="btn-danger" onclick="confirmReset()">Effacer toutes les données</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item active" onclick="switchPage('home',this)">
+    <div class="icon">📊</div><div>Tableau</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('add',this)">
+    <div class="icon">➕</div><div>Saisir</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('hist',this)">
+    <div class="icon">📋</div><div>Historique</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('annual',this)">
+    <div class="icon">📅</div><div>Annuel</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('settings',this)">
+    <div class="icon">⚙️</div><div>Réglages</div>
+  </div>
+</nav>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <h3>⚠️ Effacer les données ?</h3>
+    <p>Cette action est irréversible. Toutes vos opérations seront supprimées définitivement.</p>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">Annuler</button>
+      <button class="modal-confirm" onclick="resetAll()">Effacer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const months = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+let currentDate = new Date();
+let currentMonth = currentDate.getMonth();
+let currentYear = currentDate.getFullYear();
+
+let data = JSON.parse(localStorage.getItem('carton_data') || '{}');
+let settings = JSON.parse(localStorage.getItem('carton_settings') || '{"prixAchat":50,"prixVente":110}');
+
+// Hide banner if already dismissed
+if (localStorage.getItem('banner_hidden')) document.getElementById('iosBanner').style.display = 'none';
+
+function getKey(m, y) { return `${y??currentYear}-${m??currentMonth}`; }
+function getOps(m, y) { return data[getKey(m,y)] || []; }
+function saveOps(ops, m, y) {
+  data[getKey(m,y)] = ops;
+  localStorage.setItem('carton_data', JSON.stringify(data));
+}
+
+function saveSettings() {
+  settings.prixAchat = parseFloat(document.getElementById('setPrixAchat').value) || 50;
+  settings.prixVente = parseFloat(document.getElementById('setPrixVente').value) || 110;
+  localStorage.setItem('carton_settings', JSON.stringify(settings));
+  updateFields();
+  showToast('Réglages sauvegardés ✓');
+}
+
+function switchPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  el.classList.add('active');
+  render();
+}
+
+function changeMonth(d) {
+  currentMonth += d;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  render();
+}
+
+function calcMonth(m, y) {
+  const ops = getOps(m, y);
+  let revenu = 0, achat = 0, charge = 0, perte = 0, kgVendu = 0;
+  ops.forEach(op => {
+    if (op.type === 'vente') { revenu += op.v1 * op.v2; kgVendu += op.v1; }
+    else if (op.type === 'achat') achat += op.v1 * op.v2;
+    else if (op.type === 'charge') charge += op.v2;
+    else if (op.type === 'perte') perte += op.v1 * op.v2;
+  });
+  const depenses = achat + charge + perte;
+  return { revenu, achat, charge, perte, depenses, benef: revenu - depenses, kgVendu };
+}
+
+function updateFields() {
+  const type = document.getElementById('opType').value;
+  const c = document.getElementById('dynFields');
+  if (type === 'achat') {
+    c.innerHTML = `<div class="field-row">
+      <div class="field"><label>Quantité (kg)</label><input type="number" id="f1" inputmode="decimal" placeholder="ex: 500" min="0"></div>
+      <div class="field"><label>Prix/kg (F)</label><input type="number" id="f2" inputmode="decimal" value="${settings.prixAchat}" min="0"></div>
+    </div>`;
+  } else if (type === 'vente') {
+    c.innerHTML = `<div class="field-row">
+      <div class="field"><label>Quantité (kg)</label><input type="number" id="f1" inputmode="decimal" placeholder="ex: 500" min="0"></div>
+      <div class="field"><label>Prix/kg (F)</label><input type="number" id="f2" inputmode="decimal" value="${settings.prixVente}" min="0"></div>
+    </div>`;
+  } else if (type === 'charge') {
+    c.innerHTML = `<div class="field-row">
+      <div class="field"><label>Catégorie</label>
+        <select id="f1"><option>Transport</option><option>Main d'œuvre</option><option>Carburant</option><option>Téléphone</option><option>Autre</option></select>
+      </div>
+      <div class="field"><label>Montant (F)</label><input type="number" id="f2" inputmode="decimal" placeholder="ex: 30000" min="0"></div>
+    </div>`;
+  } else {
+    c.innerHTML = `<div class="field-row">
+      <div class="field"><label>Kg perdus</label><input type="number" id="f1" inputmode="decimal" placeholder="ex: 50" min="0"></div>
+      <div class="field"><label>Coût/kg (F)</label><input type="number" id="f2" inputmode="decimal" value="${settings.prixAchat}" min="0"></div>
+    </div>`;
+  }
+}
+
+function addOperation() {
+  const type = document.getElementById('opType').value;
+  const f1 = document.getElementById('f1');
+  const f2 = document.getElementById('f2');
+  const note = document.getElementById('opNote').value.trim();
+  const v1 = type === 'charge' ? f1.value : parseFloat(f1.value);
+  const v2 = parseFloat(f2.value);
+  if ((type !== 'charge' && (isNaN(v1) || v1 <= 0)) || isNaN(v2) || v2 <= 0) {
+    showToast('⚠️ Remplissez tous les champs'); return;
+  }
+  const ops = getOps();
+  ops.push({ type, v1, v2, note, date: new Date().toLocaleDateString('fr-FR'), id: Date.now() });
+  saveOps(ops);
+  document.getElementById('opNote').value = '';
+  if (type !== 'charge') f1.value = '';
+  showToast('Enregistré ✓');
+  render();
+}
+
+function deleteOp(id) {
+  saveOps(getOps().filter(o => o.id !== id));
+  render();
+  showToast('Supprimé');
+}
+
+function fmtF(n) { return Math.round(n).toLocaleString('fr-FR') + ' F'; }
+function opIcon(t) { return {achat:'🧾',vente:'💰',charge:'🔧',perte:'💧'}[t]; }
+function opLabel(t) { return {achat:'Achat carton',vente:'Vente carton',charge:'Charge',perte:'Perte carton'}[t]; }
+function opColor(t) { return {achat:'#8888ff',vente:'var(--green)',charge:'var(--warn)',perte:'var(--danger)'}[t]; }
+function opSign(t) { return t === 'vente' ? '+' : '-'; }
+function opAmount(op) { return op.type === 'charge' ? op.v2 : op.v1 * op.v2; }
+function opDetail(op) {
+  if (op.type === 'charge') return op.v1 + (op.note ? ' · ' + op.note : '');
+  return `${op.v1} kg × ${op.v2} F` + (op.note ? ' · ' + op.note : '');
+}
+
+function renderOpItem(op) {
+  return `<div class="op-item">
+    <div class="op-icon ${op.type}">${opIcon(op.type)}</div>
+    <div class="op-info">
+      <div class="op-type">${opLabel(op.type)}</div>
+      <div class="op-detail">${opDetail(op)}</div>
+    </div>
+    <div class="op-right">
+      <div class="op-amount" style="color:${opColor(op.type)}">${opSign(op.type)}${fmtF(opAmount(op))}</div>
+      <div class="op-date">${op.date}</div>
+    </div>
+    <button class="del-btn" onclick="deleteOp(${op.id})">✕</button>
+  </div>`;
+}
+
+function render() {
+  const lbl = `${months[currentMonth]} ${currentYear}`;
+  document.getElementById('monthLabel').textContent = lbl;
+  document.getElementById('histMonthLabel').textContent = lbl;
+  document.getElementById('headerSub').textContent = lbl;
+
+  const c = calcMonth();
+  const ops = getOps();
+
+  // KPIs
+  document.getElementById('kpiRevenu').textContent = fmtF(c.revenu);
+  document.getElementById('kpiKg').textContent = `${c.kgVendu.toLocaleString('fr-FR')} kg vendus`;
+  document.getElementById('kpiDepenses').textContent = fmtF(c.depenses);
+  const bEl = document.getElementById('kpiBenef');
+  bEl.textContent = fmtF(c.benef);
+  bEl.className = 'kval ' + (c.benef > 0 ? 'pos' : c.benef < 0 ? 'neg' : 'acc');
+  document.getElementById('kpiMargin').textContent = c.revenu > 0
+    ? `Marge nette : ${((c.benef/c.revenu)*100).toFixed(1)}%`
+    : 'Aucune vente enregistrée';
+
+  // Bars
+  const bc = document.getElementById('barsContainer');
+  const bars = [
+    { label:'Achats carton', val:c.achat, color:'#8888ff' },
+    { label:'Charges opérationnelles', val:c.charge, color:'#f2a950' },
+    { label:'Pertes carton', val:c.perte, color:'#f25050' },
+  ].filter(i => i.val > 0);
+  bc.innerHTML = bars.length ? bars.map(i => `
+    <div class="bar-row">
+      <div class="bar-meta"><span class="bname">${i.label}</span><span class="bval">${fmtF(i.val)}</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100,i.val/c.depenses*100).toFixed(1)}%;background:${i.color}"></div></div>
+    </div>`).join('') : '<div class="empty">Aucune dépense ce mois</div>';
+
+  // Recent
+  const ro = document.getElementById('recentOps');
+  const recent = [...ops].reverse().slice(0,5);
+  ro.innerHTML = recent.length ? recent.map(renderOpItem).join('') : '<div class="empty">Aucune opération ce mois</div>';
+
+  // History
+  const hc = document.getElementById('histContainer');
+  const all = [...ops].reverse();
+  hc.innerHTML = all.length ? all.map(renderOpItem).join('') : '<div class="empty">Aucune opération ce mois</div>';
+
+  // Annual
+  document.getElementById('annualTitle').textContent = `Résumé ${currentYear}`;
+  let totR=0,totD=0,totB=0, rows='';
+  for (let m=0;m<12;m++) {
+    const cm = calcMonth(m, currentYear);
+    if (cm.revenu===0 && cm.depenses===0) continue;
+    totR+=cm.revenu; totD+=cm.depenses; totB+=cm.benef;
+    const col = cm.benef>0?'var(--green)':cm.benef<0?'var(--danger)':'var(--muted)';
+    rows+=`<div class="annual-row">
+      <div><div class="annual-month">${months[m]}</div><div class="annual-sub">${fmtF(cm.revenu)} de revenus</div></div>
+      <div class="annual-val" style="color:${col}">${cm.benef>=0?'+':''}${fmtF(cm.benef)}</div>
+    </div>`;
+  }
+  document.getElementById('annualContainer').innerHTML = rows || `<div class="empty">Aucune donnée pour ${currentYear}</div>`;
+  const aB = document.getElementById('annBenef');
+  aB.textContent = fmtF(totB);
+  aB.className = 'kval ' + (totB>0?'pos':totB<0?'neg':'acc');
+  document.getElementById('annRevenu').textContent = fmtF(totR);
+  document.getElementById('annDepenses').textContent = fmtF(totD);
+
+  // Settings
+  document.getElementById('setPrixAchat').value = settings.prixAchat;
+  document.getElementById('setPrixVente').value = settings.prixVente;
+  updateFields();
+}
+
+// PDF EXPORT
+function exportPDF() {
+  if (!window.jspdf) { showToast('⚠️ PDF non disponible hors ligne'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const c = calcMonth();
+  const ops = getOps();
+  const lbl = `${months[currentMonth]} ${currentYear}`;
+
+  doc.setFillColor(17,17,16); doc.rect(0,0,210,297,'F');
+  doc.setTextColor(200,242,80); doc.setFontSize(20); doc.setFont('helvetica','bold');
+  doc.text('Recyclage Carton', 20, 25);
+  doc.setTextColor(180,180,160); doc.setFontSize(11); doc.setFont('helvetica','normal');
+  doc.text('Rapport — ' + lbl, 20, 33);
+
+  let y=45;
+  [[  'Revenus', fmtF(c.revenu), [80,242,160]],
+   ['Dépenses', fmtF(c.depenses), [242,169,80]],
+   ['Bénéfice net', fmtF(c.benef), c.benef>=0?[80,242,160]:[242,80,80]]
+  ].forEach(([label, val, color]) => {
+    doc.setFillColor(30,30,27); doc.roundedRect(20,y,80,16,3,3,'F');
+    doc.setTextColor(120,120,100); doc.setFontSize(8); doc.text(label.toUpperCase(),25,y+6);
+    doc.setTextColor(...color); doc.setFontSize(13); doc.setFont('helvetica','bold');
+    doc.text(val,25,y+13); y+=20;
+  });
+
+  y+=5;
+  doc.setTextColor(200,242,80); doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('Détail des opérations',20,y); y+=6;
+  doc.setFillColor(46,46,40); doc.rect(20,y,170,7,'F');
+  doc.setTextColor(180,180,160); doc.setFontSize(8); doc.setFont('helvetica','normal');
+  ['Date','Type','Détail','Montant'].forEach((h,i) => doc.text(h,[22,45,80,158][i],y+5));
+  y+=10;
+
+  ops.forEach(op => {
+    if(y>270){doc.addPage();y=20;}
+    const col = {achat:[136,136,255],vente:[80,242,160],charge:[242,169,80],perte:[242,80,80]}[op.type];
+    doc.setTextColor(180,180,160); doc.setFontSize(8);
+    doc.text(op.date,22,y);
+    doc.setTextColor(...col); doc.text(opLabel(op.type),45,y);
+    doc.setTextColor(180,180,160); doc.text(opDetail(op).substring(0,38),80,y);
+    doc.setTextColor(...col); doc.text(opSign(op.type)+fmtF(opAmount(op)),145,y);
+    y+=7; doc.setDrawColor(46,46,40); doc.line(20,y-1,190,y-1);
+  });
+
+  doc.setTextColor(100,100,80); doc.setFontSize(8);
+  doc.text('Généré le '+new Date().toLocaleDateString('fr-FR'),20,285);
+  doc.save(`recyclage_${lbl.replace(' ','_')}.pdf`);
+  showToast('PDF téléchargé ✓');
+}
+
+// SAUVEGARDE
+function exportData() {
+  const blob = new Blob([JSON.stringify({data,settings},null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='sauvegarde_carton_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Sauvegarde téléchargée ✓');
+}
+
+function importData(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const p = JSON.parse(ev.target.result);
+      if(p.data){data=p.data;localStorage.setItem('carton_data',JSON.stringify(data));}
+      if(p.settings){settings=p.settings;localStorage.setItem('carton_settings',JSON.stringify(settings));}
+      render(); showToast('Données restaurées ✓');
+    } catch { showToast('⚠️ Fichier invalide'); }
+  };
+  reader.readAsText(file); e.target.value='';
+}
+
+function confirmReset() { document.getElementById('confirmModal').classList.add('show'); }
+function closeModal() { document.getElementById('confirmModal').classList.remove('show'); }
+function resetAll() {
+  data={}; settings={prixAchat:50,prixVente:110};
+  localStorage.removeItem('carton_data'); localStorage.removeItem('carton_settings');
+  closeModal(); render(); showToast('Données effacées');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+render();
+</script>
+</body>
+</html>
